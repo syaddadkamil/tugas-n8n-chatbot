@@ -1,0 +1,196 @@
+{
+  "name": "Onboarding Karyawan Baru - Google Sheets to Trello & Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Normalisasi data dari sheet Onboarding Karyawan Baru\n// Sesuaikan nama kolom di bagian alias jika header sheet Anda berbeda.\nconst row = $input.first().json;\n\nconst pick = (...keys) => {\n  for (const key of keys) {\n    const value = row[key];\n    if (value !== undefined && value !== null && String(value).trim() !== '') {\n      return String(value).trim();\n    }\n  }\n  return '';\n};\n\nconst firstName = pick('First Name', 'FirstName', 'Nama Depan', 'Nama');\nconst lastName = pick('Last Name', 'LastName', 'Nama Belakang');\nconst fullName = pick('Full Name', 'Nama Lengkap') || [firstName, lastName].filter(Boolean).join(' ');\nconst email = pick('Email', 'E-mail', 'Email Address');\nconst position = pick('Position', 'Job Position', 'Jabatan', 'Posisi');\n\nif (!fullName) throw new Error('Nama karyawan kosong. Periksa kolom First Name / Last Name.');\nif (!email) throw new Error('Email karyawan kosong. Periksa kolom Email.');\n\nreturn [{\n  json: {\n    ...row,\n    firstName,\n    lastName,\n    fullName,\n    email,\n    position: position || 'Karyawan Baru'\n  }\n}];"
+      },
+      "id": "000a8be4-ce0a-497e-a5c0-c8b99f939937",
+      "name": "Code - Normalisasi Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1YSTd8OjBp7nInLkWb7_6hnNNnZX3pWxohgIAS47obp8",
+          "mode": "list",
+          "cachedResultName": "data karyawan",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YSTd8OjBp7nInLkWb7_6hnNNnZX3pWxohgIAS47obp8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "sheet 1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "0bda5351-a637-4558-a7de-70c76c8f89ce",
+      "name": "Google Sheets - Baca Checklist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WgnLM4NdwAdhTdgT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Satukan data karyawan dengan seluruh baris dari sheet Checklist.\nconst employee = $('Code - Normalisasi Data').first().json;\nconst rows = $input.all();\n\nconst tasks = rows\n  .map(item => item.json)\n  .map(row => {\n    const value = row.Task ?? row.task ?? row.Tugas ?? row.Checklist ?? row['Nama Tugas'];\n    return value === undefined || value === null ? '' : String(value).trim();\n  })\n  .filter(Boolean);\n\nif (tasks.length === 0) {\n  throw new Error('Tidak ada tugas di sheet Checklist. Isi kolom Task (atau Tugas) terlebih dahulu.');\n}\n\nreturn [{\n  json: {\n    ...employee,\n    checklistTasks: tasks,\n    trelloDescription: `Karyawan: ${employee.fullName}\\nPosisi: ${employee.position}\\nEmail: ${employee.email}`\n  }\n}];"
+      },
+      "id": "58a88dfb-2c77-4c5d-b4ae-4cbc30d681c2",
+      "name": "Code - Gabungkan Checklist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gabungkan kembali setelah semua item checklist berhasil dibuat.\nconst employee = $('Code - Gabungkan Checklist').first().json;\nreturn [{\n  json: {\n    jono: employee.yanti,\n    yanti: employee.jono,\n    yanti23@gmail: employee.jono23@gmail,\n    waiters: employee.office gilrs,\n    checklistCount: employee.checklistTasks.length\n  }\n}];"
+      },
+      "id": "f9b20397-97b3-47f1-a02e-fe87a20b5376",
+      "name": "Code - Siapkan Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ 'Selamat Bergabung, ' + $json.fullName + '!' }}",
+        "message": "=<div style=\"font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;line-height:1.6\"><h2>Selamat Datang, {{ $json.firstName }}!</h2><p>Selamat bergabung bersama tim kami sebagai <strong>{{ $json.position }}</strong>.</p><p>Kami senang menyambut Anda. Tim kami akan membantu proses onboarding agar berjalan lancar.</p><p>Silakan berkoordinasi dengan tim HR jika membutuhkan bantuan.</p><p>Salam hangat,<br><strong>Tim HR</strong></p></div>",
+        "options": {}
+      },
+      "id": "79cacab2-a6b6-41d9-8533-b828780eda4a",
+      "name": "Gmail - Kirim Email Sambutan",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        32
+      ],
+      "webhookId": "b84672ef-9f70-41e2-b7b8-6ce6f5ccda5e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "4nbOGqy4XC24UUGC",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "PERSIAPAN SEBELUM AKTIF:\n1. Hubungkan credential Google Sheets pada Trigger dan node Baca Checklist.\n2. Isi Spreadsheet ID yang sama pada kedua node Google Sheets.\n3. Pastikan tab bernama persis: Onboarding Karyawan Baru dan Checklist.\n4. Hubungkan credential Gmail pada node Gmail.\n5. Isi TRELLO_API_KEY, TRELLO_TOKEN, dan TRELLO_LIST_ID pada 3 node HTTP Request.\n6. Sesuaikan header kolom data karyawan di Code - Normalisasi Data. Sheet Checklist perlu kolom Task (atau Tugas).\n7. Uji dengan satu baris karyawan baru sebelum mengaktifkan workflow.",
+        "height": 300,
+        "width": 520,
+        "color": 5
+      },
+      "id": "e6c406b4-b3db-473a-96b6-98b13cb38cc6",
+      "name": "PETUNJUK SETUP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        272
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f04609c5-585e-4d39-8776-2afdf6df25e1",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code - Normalisasi Data": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Baca Checklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Baca Checklist": {
+      "main": [
+        [
+          {
+            "node": "Code - Gabungkan Checklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Gabungkan Checklist": {
+      "main": [
+        [
+          {
+            "node": "Code - Siapkan Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Siapkan Email": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Kirim Email Sambutan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code - Normalisasi Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2ad0f516-b781-40f7-9e7b-63f99172e7d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "hTtE5CbJumHfddgH",
+  "tags": []
+}
