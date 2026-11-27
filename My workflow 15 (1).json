@@ -1,0 +1,174 @@
+{
+  "name": "My workflow 15",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "57955e5f-4b2a-4220-83e2-fac809a430fb",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0e4d9f50-6208-43b2-86a4-bf221f2cd656",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\nreturn [\n  {\n    json: {\n      candidate_name: \"Budi Santoso\",\n      position: \"Backend Engineer\",\n      claimed_skills: \"Node.js, PostgreSQL, Redis, Docker\",\n      past_company_type: \"Fintech Startup\",\n      simulated_answer: \"Saya menggunakan Redis cache dengan TTL serta indeks komposit PostgreSQL untuk mencegah bottleneck saat trafik tinggi.\"\n    }\n  },\n  {\n    json: {\n      candidate_name: \"Siti Rahma\",\n      position: \"Frontend Engineer\",\n      claimed_skills: \"React, TypeScript, Next.js, Tailwind CSS\",\n      past_company_type: \"E-Commerce Enterprise\",\n      simulated_answer: \"Saya menerapkan code splitting, memoization, dan optimasi bundle agar halaman tetap responsif di perangkat kelas menengah.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "08960579-aaea-4a12-9f7b-40aa5a7ae942",
+      "name": "data dummy"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();for (const item of items) {\n  const candidate = item.json;\n  const role = candidate.position || \"Software Engineer\";\n  const skills = candidate.claimed_skills;\n  const background = candidate.past_company_type;\n  \n  const systemPrompt = `\n  Role: You are a Senior Technical Interviewer for a ${role} position. \n  Your goal is to validate the technical depth of a candidate named ${candidate.candidate_name}.\n  \n  CONTEXT:\n  The candidate claims expertise in: ${skills}.\n  However, their background is from: ${background}.\n  \n  TASK:\n  Generate 5 advanced technical interview questions (Studi Kasus) to verify if they truly understand the internal workings of the tech stack or just surface-level knowledge.\n  Focus on troubleshooting scenarios and architectural trade-offs.\n  \n  IMPORTANT: \n  - The questions must be challenging but professional.\n  - Provide the output in INDONESIAN language.\n  \n  OUTPUT FORMAT (Markdown):\n  1. **Topik**: [Nama Topik]\n     - **Pertanyaan**: [Studi Kasus Spesifik]\n     - **Ekspektasi Jawaban Senior**: [Poin Kunci]\n  `;\n\n  item.json.llm_prompt = systemPrompt;\n}\n\nreturn items;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        32
+      ],
+      "id": "77ceff8e-2e80-4f90-9e46-2a8922c97924",
+      "name": "prompt builder"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Anda adalah seorang Senior Technical Interviewer. Berdasarkan skill, posisi, dan latar belakang tipe perusahaan kandidat yang diberikan, buatlah tepat satu pertanyaan studi kasus teknis yang mendalam dan kontekstual untuk menguji kemampuan nyata mereka. Tulis pertanyaannya saja tanpa kata pengantar.",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "AIMessagePromptTemplate",
+              "message": "=Nama Kandidat: {{ $('prompt builder').item.json.candidate_name }}\nPosisi: {{ $('prompt builder').item.json.position }}\nClaimed Skills: {{ $('prompt builder').item.json.claimed_skills }}\nPast Company Type: {{ $('prompt builder').item.json.past_company_type }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "baff3385-1742-48c0-b013-54ed8da3ecf0",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        176
+      ],
+      "id": "f32a758f-f1bd-4621-b465-0752e1039d34",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hQxr1tipYdebAl67",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "data dummy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "prompt builder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data dummy": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prompt builder": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8e06d996-b9bb-481b-bbbe-9b3503b5819d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "Fpb6pbquauZRlTZg",
+  "tags": []
+}
