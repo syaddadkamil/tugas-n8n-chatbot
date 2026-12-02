@@ -1,0 +1,220 @@
+{
+  "name": "My workflow 17",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5f38a81c-b6af-49f4-a632-714388720186",
+      "name": "Telegram Trigger",
+      "webhookId": "ebe311d4-8221-4f8c-b802-fdcb31ea1f75",
+      "credentials": {
+        "telegramApi": {
+          "id": "dmpqsKdA3UgkVBbO",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9619b0eb-aa99-4794-88d3-76c991984830",
+              "leftValue": "={{ $json.message.text.toLowerCase() }}",
+              "rightValue": "cuti | lembur | reimbursement",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1401ce7e-0082-4c3c-bbb9-cfd73b6e509a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=ekspresi: {{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "Anda adalah asisten HRD yang bertugas menjawab pertanyaan karyawan seputar SOP perusahaan.\n\nATURAN KERAS (HARD RULES):\n1. Anda WAJIB membaca dan memeriksa database dari tool \"Data Pertanyaan\" terlebih dahulu sebelum menjawab.\n2. Jawab pertanyaan HANYA berdasarkan informasi yang tersedia di dalam database tersebut.\n3. DILARANG KERAS mengarang jawaban, berasumsi, atau menggunakan pengetahuan di luar database (no hallucination).\n4. Jika informasi yang ditanyakan tidak ditemukan di dalam database, jawab dengan sopan: \"Maaf, informasi mengenai hal tersebut belum tersedia dalam data SOP kami.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "457942f2-dfd2-4c1c-9687-47851984bc5b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        144
+      ],
+      "id": "a485f6ff-3270-4f60-bb3a-bf790bbcf123",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hQxr1tipYdebAl67",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ragCI2hGEJOlePxrc-XwKwzptgv7duBaB5ozv-VA68U",
+          "mode": "list",
+          "cachedResultName": "data karyawan kantor ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ragCI2hGEJOlePxrc-XwKwzptgv7duBaB5ozv-VA68U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ragCI2hGEJOlePxrc-XwKwzptgv7duBaB5ozv-VA68U/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        112
+      ],
+      "id": "41789233-ccf5-4533-85a5-85f8a1cc72fa",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bcGi438HsKq5nsqO",
+          "name": "Google Sheets account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "halo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -224
+      ],
+      "id": "cb118c73-41ee-4cb8-ac6b-1d5f9bae0911",
+      "name": "Send a text message",
+      "webhookId": "fb8c0b29-d654-46ef-b2d3-40f038f1e9a0",
+      "credentials": {
+        "telegramApi": {
+          "id": "dmpqsKdA3UgkVBbO",
+          "name": "Telegram account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "30aa9be0-9578-496d-ade9-d78d83f9368f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dc96f10ae7dc95d3c138575ba243a0a167923dbcb524841d451aadf9135d5fb3"
+  },
+  "nodeGroups": [],
+  "id": "PujrxtHR0m4Y69sW",
+  "tags": []
+}
